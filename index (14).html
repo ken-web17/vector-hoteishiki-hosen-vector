@@ -1,0 +1,158 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ベクトル方程式 ゼロから</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:17px/2 "Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","MS PMincho","Times New Roman",serif;background:#fbf9f3;color:#111;padding-bottom:70px}
+#top{position:sticky;top:0;background:#fbf9f3;border-bottom:1px solid #333;padding:6px 12px;display:flex;gap:10px;align-items:center;z-index:5}
+select{font:inherit;font-size:.85rem;padding:2px;max-width:46%;background:#fff;border:1px solid #333}.bar{flex:1;height:4px;background:#ddd}.bar i{display:block;height:100%;background:#222;width:0}
+#sc{font-size:.8rem;white-space:nowrap}
+.card{max-width:660px;margin:16px auto;padding:0 16px}small{color:#555;letter-spacing:.1em}
+h2{margin:4px 0 14px;font-size:1.45rem;border-bottom:3px double #222;padding-bottom:4px}.h p{margin:.7em 0}
+.k{border:1.5px solid #222;background:#fff;padding:6px 14px;margin:12px 0}
+v{font-weight:bold}.q{border:1px solid #333;background:#fff;padding:8px 16px;margin:14px 0}
+input{width:4.6em;font:inherit;font-size:1rem;padding:2px;text-align:center;border:1px solid #666;background:#fff}input.w{width:14em}
+button{font:inherit;font-size:.9rem;padding:3px 14px;border:1px solid #222;background:#fff;color:#222;cursor:pointer}
+.res{margin-left:8px;font-weight:bold}.o{color:#276749}.x{color:#c53030}.sol{display:none;background:#f3efe4;padding:4px 12px;margin-top:8px;font-size:.95rem;border-left:4px solid #222}
+canvas{background:#fff;border:1px solid #bbb;max-width:100%}.lab{background:#fff;border:1px solid #333;padding:10px 16px;margin-top:16px;font-size:.95rem}
+footer{position:fixed;bottom:0;left:0;right:0;background:#fbf9f3;border-top:1px solid #333;display:flex;justify-content:space-between;padding:10px 14px}
+footer button{min-width:100px;padding:7px}#nx{background:#222;color:#fff}
+h3{font-size:1.05rem;margin:24px 0 0;border-left:6px solid #222;padding-left:8px}
+.gh{margin:18px 0 4px;font-weight:bold;background:#222;color:#fff;padding:0 12px}.ti{display:flex;gap:14px;padding:3px 6px;border-bottom:1px dotted #777;cursor:pointer}.ti b{width:2.4em;text-align:right}.ti:hover{background:#efeadb}
+</style></head><body>
+<div id=top><button id=hm>目次</button><select id=sel></select><div class=bar><i id=pb></i></div><span id=sc></span></div>
+<div class=card id=card></div>
+<footer id=foot><button id=pv>← 前へ</button><button id=nx>次へ →</button></footer>
+<script>
+const P=(s,x=0,y=0)=>{s=String(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[−ー―‐]/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/[ｘX]/g,'x').replace(/[ｙY]/g,'y').replace(/√(\d+)/g,(m,n)=>'('+Math.sqrt(n)+')').replace(/\s/g,'').replace(/(\d|\)|[xy])(?=[xy(])/g,'$1*');
+ if(!s||!/^[0-9xy+\-*/().]*$/.test(s))return NaN;try{return Function('x','y','return '+s)(x,y)}catch(e){return NaN}};
+const EQ=s=>{const[l,r]=String(s).split('=');if(r===undefined)return null;const f=(x,y)=>P(l,x,y)-P(r,x,y),c=f(0,0);return[f(1,0)-c,f(0,1)-c,c]};
+const same=(u,v)=>!!u&&u.every(n=>!isNaN(n))&&Math.abs(u[0])+Math.abs(u[1])>1e-9&&[[0,1],[0,2],[1,2]].every(([i,j])=>Math.abs(u[i]*v[j]-u[j]*v[i])<1e-6);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),nz=(a,b)=>{let n=0;while(!n)n=rnd(a,b);return n};
+
+function lab(box,mode){const d=mode=='d',w=d?'d':'n';
+ box.innerHTML=`<b>🔬 動かして確かめよう</b><br>A(<input value=1>,<input value=1>) <v>${w}</v>=(<input value=2>,<input value=1>) ${d?'t':'P'}<input type=range min=-3 max=3 step=.1 value=1 style="width:120px"><br><canvas width=340 height=340></canvas><div></div>`;
+ const I=[...box.querySelectorAll('input')],g=box.querySelector('canvas').getContext('2d'),o=box.querySelector('div'),S=17,X=u=>170+u*S,Y=u=>170-u*S,r=v=>+v.toFixed(2);
+ const L=(a,b,c,e,col,wd)=>{g.strokeStyle=col;g.lineWidth=wd;g.beginPath();g.moveTo(X(a),Y(b));g.lineTo(X(c),Y(e));g.stroke()};
+ const dot=(x,y,c,n)=>{g.fillStyle=c;g.beginPath();g.arc(X(x),Y(y),n,0,7);g.fill()};
+ const draw=()=>{const[x1,y1,vx,vy]=I.slice(0,4).map(i=>+i.value||0),t=+I[4].value,dx=d?vx:-vy,dy=d?vy:vx,px=x1+t*dx,py=y1+t*dy;
+  g.clearRect(0,0,340,340);for(let i=-10;i<=10;i++){L(i,-10,i,10,'#eee',1);L(-10,i,10,i,'#eee',1)}L(0,-10,0,10,'#999',1);L(-10,0,10,0,'#999',1);
+  if(dx||dy){const k=40/Math.hypot(dx,dy);L(x1-k*dx,y1-k*dy,x1+k*dx,y1+k*dy,'#2b6cb0',2)}
+  L(x1,y1,x1+vx,y1+vy,'#dd6b20',3);dot(x1+vx,y1+vy,'#dd6b20',5);dot(x1,y1,'#000',4);dot(px,py,'#e53e3e',6);
+  o.innerHTML=d?`🟠=<v>d</v>、🔴=P。 P=(${x1}+${r(t)}×${vx}, ${y1}+${r(t)}×${vy})=<b>(${r(px)}, ${r(py)})</b>`:`🟠=<v>n</v>(直線に垂直)。<v>n</v>·AP=<b>${r(vx*(px-x1)+vy*(py-y1))}</b> ← いつも0`};
+ I.forEach(i=>i.oninput=draw);draw()}
+
+const g1=()=>{const x=rnd(-5,5),y=rnd(-5,5),l=nz(-4,4),m=nz(-4,4);return{t:'🎲',q:`A(${x}, ${y})を通り、<v>d</v>=(${l}, ${m}) の直線`,f:`x={${x}}+{${l}}t,　y={${y}}+{${m}}t`,s:'x=x₁+lt, y=y₁+mt に入れるだけ。'}};
+const g4=()=>{const x=rnd(-4,4),y=rnd(-4,4),a=nz(-4,4),b=nz(-4,4);return{t:'🎲',q:`A(${x}, ${y})を通り、<v>n</v>=(${a}, ${b}) の直線(ax+by+c=0の形)`,a:[`${a}x+${b}y+${-(a*x+b*y)}=0`],s:`${a}(x−(${x}))+${b}(y−(${y}))=0 を展開。`}};
+const g7=()=>{const x=rnd(-4,4),y=rnd(-4,4),u=nz(-3,3),v=nz(-3,3);return{t:'🎲',q:`A(${x}, ${y})、B(${x+2*u}, ${y+2*v}) の垂直二等分線`,a:[`${u}x+${v}y+${-(u*(x+u)+v*(y+v))}=0`],s:`中点(${x+u}, ${y+v})を通り、<v>AB</v>=(${2*u}, ${2*v})が法線。`}};
+
+const C=[
+{n:'位置ベクトル',h:`<p>平面に原点Oを決めると、どの点にも「Oからその点への矢印」が1本ずつ決まります。これが<b>位置ベクトル</b>です。</p><div class=k>A(3, 2) の位置ベクトル <v>a</v> = OA = (3, 2)</div><p>大事なのは、<b>点の座標とベクトルの成分が同じ数字</b>になること。「点A」と「ベクトル<v>a</v>」は別のものですが、数字は同じなので、点をベクトルで扱えます。</p><p>これから出てくる「動く点P」は、位置ベクトルを <v>p</v>=(x, y) と書きます。</p>`,qs:[{q:'B(−1, 4)の位置ベクトル <v>b</v>=',f:'({-1}, {4})',s:'座標そのまま。'}]},
+{n:'ベクトルABの求め方',h:`<p>点Aから点Bへ向かうベクトルを AB と書きます。</p><div class=k><b>AB = b − a</b>(終点 − 始点)</div><p>理由:O→B の矢印(<v>b</v>)は、O→A(<v>a</v>)に A→B(AB)をつないだもの。だから <v>b</v>=<v>a</v>+AB、移項して AB=<v>b</v>−<v>a</v>。</p><p>例:A(1,2)、B(4,6) → AB=(4−1, 6−2)=(3, 4)</p><p><b>よくある間違い</b>:引き算の順番が逆(始点−終点)になること。「<b>行き先−出発点</b>」と覚えよう。</p>`,qs:[{q:'A(3,4)、B(1,−2)のとき AB=',f:'({-2}, {-6})',s:'(1−3, −2−4)'}]},
+{n:'内積の計算',h:`<p>内積は、2つのベクトルから<b>ただの数</b>を作る計算です。</p><div class=k>(a₁, a₂)·(b₁, b₂) = a₁b₁ + a₂b₂</div><p>x成分どうし、y成分どうしを掛けて足すだけ。</p><p>例:(2,3)·(4,1) = 2×4 + 3×1 = 11</p><p>答えは<b>ベクトルではなく数</b>。ここがポイントです。</p>`,qs:[{q:'(2, −1)·(3, 5)=',f:'{1}',s:'6−5=1'}]},
+{n:'垂直=内積0',h:`<p>内積には大事な性質があります。</p><div class=k>2つのベクトルが<b>垂直</b> ⇔ <b>内積 = 0</b></div><p>例:(2,1)と(−1,2)。内積=−2+2=0 → 垂直。</p><p>なぜ? 内積は |a||b|cosθ とも書けます。垂直だと θ=90°で cos90°=0。だから内積が0になるのです。</p><p>この本題の<b>法線ベクトルの話は、全部この「垂直=内積0」だけで動きます</b>。しっかり覚えて。</p>`,qs:[{q:'(3, 2) と (−2, k) が垂直のとき k=',f:'{3}',s:'−6+2k=0 → k=3'}]},
+{n:'動く点Pと方程式',h:`<p>直線を式で表すとは、「直線の上にいる点だけが満たす条件」を式にすることです。</p><p>直線上のどこにでもいる点を P(x, y) とおき、位置ベクトルを <v>p</v>=(x, y) とします。<b>x, y と同じ「動く変数」</b>だと思ってください。</p><p>例:y=2x+1 は「Pのy座標がx座標の2倍+1」という条件。これを満たす点だけが集まって直線になります。</p><div class=k>方程式 = 点Pが満たす<b>条件</b></div>`,qs:[{q:'y=2x+1 の上にある点は?',o:['(1, 3)','(1, 2)','(0, 0)'],c:0,s:'x=1 → y=3。'}]},
+{n:'方向ベクトルとは',h:`<p>直線と<b>平行</b>なベクトルを、その直線の<b>方向ベクトル</b>といいます。「直線がどっちに伸びているか」を表す矢印です。</p><p>例:直線 y=3x は、x方向に1進むとy方向に3進むので、方向ベクトルは (1, 3)。</p><p>(2,6) も (−1,−3) も、同じ直線の方向ベクトルです。<b>何倍でも、逆向きでもOK</b>。だから方向ベクトルの答えは1つに決まりません。</p><p>2点A, Bを通る直線なら、AB=<v>b</v>−<v>a</v> がそのまま方向ベクトルです。</p>`,qs:[{q:'A(1,1)、B(4,3)を通る直線の方向ベクトル AB=',f:'({3}, {2})',s:'(4−1, 3−1)'}]},
+{n:'直線の式 p=a+td',lab:'d',h:`<p>点Aを通り、方向ベクトルが<v>d</v>の直線を作ります。</p><p><b>イメージ</b>:点Aに立って、<v>d</v>の向きに<b>t歩</b>進んだ所が点P。</p><div class=k><v>p</v> = <v>a</v> + t<v>d</v>　(tは実数)</div><p>t=0 → ちょうどA。t=1 → <v>d</v>1つ分進んだ点。t=2 → 2つ分。<b>t=−1 → 逆向きに1つ分</b>。tをすべての実数で動かすと、Pは直線全体を動きます。</p><p>tは「Pの位置を決めるスライダー」。下の図で動かして確認しよう。このtを<b>媒介変数(パラメータ)</b>と呼びます。</p>`,qs:[{q:'t=−1 のとき P は?',o:['Aと同じ','Aから逆向きに<v>d</v>1つ進んだ点'],c:1,s:'<v>p</v>=<v>a</v>−<v>d</v>'}]},
+{n:'tに数を入れてみる',h:`<p>実際に数を入れて、点Pを計算してみましょう。</p><p>A(1, 2)、<v>d</v>=(3, 1)、t=2 のとき</p><div class=k>P = (1+2×3, 2+2×1) = (7, 4)</div><p>x座標は「Aのx座標+t×(dのx成分)」、y座標も同様。<b>x,yを別々に計算</b>します。</p><p>t=−1 なら P=(1−3, 2−1)=(−2, 1)。このPもちゃんと同じ直線の上にあります。</p>`,qs:[{q:'A(0,5)、<v>d</v>=(2,−1)、t=−2 のとき P=',f:'({-4}, {7})',s:'(0−4, 5+2)'}]},
+{n:'成分で書く(媒介変数表示)',h:`<p>前の計算を一般の文字で書きましょう。A(x₁, y₁)、<v>d</v>=(l, m) のとき、x座標とy座標を分けて書くと:</p><div class=k>x = x₁ + l·t　　y = y₁ + m·t</div><p>これを<b>媒介変数表示</b>といいます。tを決めるとPが1つ決まる、という形です。</p><p>例:A(3,4)、<v>d</v>=(2,5) → <b>x=3+2t、y=4+5t</b></p><p>手順は「Aの座標」「dの成分」を、そのまま所定の位置に入れるだけ。マイナスの成分は符号つきで入れます。</p>`,qs:[{q:'A(−2, 5)、<v>d</v>=(3, −1)',f:'x={-2}+{3}t,　y={5}+{-1}t',s:'y=5+(−1)t=5−t'}]},
+{n:'【教科書451】方向ベクトルと直線',tb:1,h:`<p>点Aを通り、方向ベクトルが<v>d</v>である直線を、tを媒介変数として表示せよ。</p><p>x=x₁+lt、y=y₁+mt に代入するだけです。</p>`,qs:[{q:'(1) A(3, 4)、<v>d</v>=(2, 5)',f:'x={3}+{2}t,　y={4}+{5}t',s:'x=3+2t、y=4+5t'},{q:'(2) A(−2, 5)、<v>d</v>=(3, −1)',f:'x={-2}+{3}t,　y={5}+{-1}t',s:'x=−2+3t、y=5−t'},{q:'(3) A(4, 0)、<v>d</v>=(−1, 2)',f:'x={4}+{-1}t,　y={0}+{2}t',s:'x=4−t、y=2t'},{q:'(4) A(5, −3)、<v>d</v>=(−4, 1)',f:'x={5}+{-4}t,　y={-3}+{1}t',s:'x=5−4t、y=−3+t'},g1]},
+{n:'tを消して普通の式へ',h:`<p>媒介変数表示から、おなじみの ax+by+c=0 の形に戻せます。tを消すだけです。</p><p>例:x=2+t、y=1+3t</p><div class=k>x=2+t より t=x−2。これを y に代入:<br>y=1+3(x−2)=3x−5 → <b>3x−y−5=0</b></div><p>コツ:係数が1になっている方の式から、tを先に求める。</p>`,qs:[{q:'x=1+2t、y=3+t を ax+by+c=0 の形に',a:['x-2y+5=0'],s:'t=y−3 → x=1+2(y−3) → x−2y+5=0'}]},
+{n:'2点を通る直線',h:`<p>2点A, Bを通る直線を、<b>p=a+td</b>の形で書きたい。足りないのは方向ベクトル<v>d</v>だけ。</p><p>直線上の2点を結ぶベクトル AB=<v>b</v>−<v>a</v> は直線に沿っているので、これを<v>d</v>に使えます。</p><div class=k><v>p</v> = <v>a</v> + t(<v>b</v>−<v>a</v>)</div><p>例:A(1,3)、B(5,8) → <v>d</v>=(4,5) → x=1+4t、y=3+5t</p>`,qs:[{q:'A(−1,2)、B(2,−3)。Aを出発点、方向ベクトルを<v>AB</v>で',f:'x={-1}+{3}t,　y={2}+{-5}t',s:'AB=(3,−5)'}]},
+{n:'【教科書452】2点を通る直線',tb:1,h:`<p>次の2点を通る直線を、tを媒介変数として媒介変数表示せよ。(ここでは「Aを出発点、方向ベクトルを<v>AB</v>」で答えてください)</p>`,qs:[{q:'(1) A(1, 3)、B(5, 8)',f:'x={1}+{4}t,　y={3}+{5}t',s:'AB=(4,5) → x=1+4t、y=3+5t'},{q:'(2) A(−1, 2)、B(2, −3)',f:'x={-1}+{3}t,　y={2}+{-5}t',s:'AB=(3,−5) → x=−1+3t、y=2−5t'}]},
+{n:'tの意味(中点・線分)',h:`<p>2点を通る直線 <v>p</v>=<v>a</v>+t(<v>b</v>−<v>a</v>) を整理すると (1−t)<v>a</v>+t<v>b</v>。tの値でPの場所が決まります。</p><div class=k>t=0 → A　t=1 → B　<b>t=1/2 → ABの中点</b><br>0≤t≤1 → 線分AB<br>t>1 → Bの先　t<0 → Aの手前</div><p>つまりtは「AからBまでを1としたときの、Aからの進み具合」です。</p>`,qs:[{q:'t=2 のとき P は?',o:['線分AB上','Bを越えた延長上'],c:1,s:'AからBまでの2倍進む。'}]},
+{n:'s+t=1 の形',h:`<p>(1−t)<v>a</v>+t<v>b</v> で、1−t を s とおくと:</p><div class=k><v>p</v>=s<v>a</v>+t<v>b</v>　<b>(s+t=1)</b></div><p>見分け方は簡単で、<b>「<v>a</v>の係数と<v>b</v>の係数を足して1」ならPは直線AB上</b>です。</p><p>例:<v>p</v>=(1/3)<v>a</v>+(2/3)<v>b</v> → 1/3+2/3=1 なので直線AB上(ABを2:1に内分する点)。</p>`,qs:[{q:'<v>p</v>=(1/4)<v>a</v>+t<v>b</v> がAB上にあるとき t=',f:'{3/4}',s:'1/4+t=1'}]},
+{n:'OP=sOA+tOB に慣れる',h:`<p>三角形OABがあるとき、平面上のどの点Pも、<b><v>OP</v>=s<v>OA</v>+t<v>OB</v></b>の形で書けます(s,tは実数)。</p><p>OAとOBを「斜めの方眼の軸」と考えて、s,tは「OAを何個分、OBを何個分」進むかを表す座標のようなものです。</p><p>例:s=1,t=1 → OP=OA+OB(平行四辺形の4つ目の頂点)。s=t=1/2 → ABの中点。</p>`,qs:[{q:'s=1/2、t=1/2 のとき P は?',o:['A','ABの中点','Bの先'],c:1,s:'(OA+OB)/2'}]},
+{n:'【教科書457】OP=sOA+tOB',tb:1,h:`<p>△OABにおいて、実数s,tが次の条件を満たしながら変化するとき、<v>OP</v>=s<v>OA</v>+t<v>OB</v>を満たす点Pの位置は?(教科書は図示ですが、ここでは選択式)</p>`,qs:[{q:'(1) s=1, t=0',o:['点A','点B','点O'],c:0,s:'OP=OA'},{q:'(2) s=0, t=1',o:['点A','点B','点O'],c:1,s:'OP=OB'},{q:'(3) s=1, t=1',o:['ABの中点','OA,OBを2辺とする平行四辺形の4つ目の頂点','点O'],c:1,s:'OP=OA+OB'},{q:'(4) s=1/2, t=1/2',o:['ABの中点','点A','Bの先'],c:0,s:'OP=(OA+OB)/2'}]},
+{n:'存在範囲 その1(s+t=1)',h:`<p>s,tの条件が変わると、Pが動ける範囲が変わります。まず s+t=1 の仲間。</p><div class=k>s+t=1 → <b>直線AB</b><br>s+t=1 かつ s≥0, t≥0 → <b>線分AB</b><br>s+t=1 かつ t≥0 → <b>Aから出てBの向きに伸びる半直線</b></div><p>考え方:s+t=1 は p=a+t(b−a) のこと。t≥0 なら「t=0のA」から出発してB方向へだけ進める。</p>`,qs:[{q:'s+t=1、s≥0 のとき?',o:['Bから出てAの向きに伸びる半直線','Aから出てBの向きに伸びる半直線'],c:0,s:'s=1−t≥0 → t≤1。t=1のBから、Aの方向に進める。'}]},
+{n:'存在範囲 その2(和が1でない)',h:`<p>s+t=3 のときは、両辺を3で割って s/3+t/3=1 とすると「和が1」の形になります。</p><div class=k><v>OP</v> = 3×( (s/3)<v>OA</v>+(t/3)<v>OB</v> )<br>→ 3OAと3OBを結ぶ線分(ABを3倍に拡大)</div><p>もう1つのコツ:2s+3t=1 は、<b>s'=2s、t'=3t</b>とおくと s'+t'=1。<br><v>OP</v>=s'(<v>OA</v>/2)+t'(<v>OB</v>/3) なので、<b>OAの中点とOBの1/3の点を結ぶ線分</b>。</p><p>「係数をOA,OBにくっつけ直して、新しい点を作る」のが技です。</p>`,qs:[{q:'3s+2t=1、s≥0、t≥0 のとき?',o:['OAの1/3の点とOBの1/2の点を結ぶ線分','線分AB'],c:0,s:'s\'=3s,t\'=2t → OP=s\'(OA/3)+t\'(OB/2)'}]},
+{n:'【教科書458】存在範囲(直線・線分)',tb:1,h:`<p>△OABにおいて、実数s,tが次の条件を満たしながら変化するとき、<v>OP</v>=s<v>OA</v>+t<v>OB</v>を満たす点Pはどんな図形上にあるか。</p>`,qs:[{q:'(1) s+t=1',o:['直線AB','線分AB','直線OA'],c:0,s:'制限がないので直線全体。'},{q:'(2) s+t=1、t≥0',o:['線分AB','Aから出てBの向きに伸びる半直線','Bから出てAの向きに伸びる半直線'],c:1,s:'p=a+t(b−a)、t≥0。'},{q:'(3) s+t=3、s≥0、t≥0',o:['線分AB','3OAと3OBを結ぶ線分','直線AB'],c:1,s:'s/3+t/3=1。3倍に拡大した線分。'},{q:'(4) 2s+3t=1、s≥0、t≥0',o:['OAの中点とOBの1/3の点を結ぶ線分','線分AB','直線AB'],c:0,s:'s\'=2s,t\'=3t → OP=s\'(OA/2)+t\'(OB/3)'}]},
+{n:'存在範囲 その3(領域)',h:`<p>不等式で範囲が決まると、線分ではなく<b>面(領域)</b>になります。</p><div class=k>0≤s+t≤1、s≥0、t≥0 → <b>三角形OAB</b>(内部と周)<br>0≤s≤1、0≤t≤1 → <b>OA,OBを2辺とする平行四辺形</b></div><p>理由:s+t=k(0≤k≤1)の線分は「ABをk倍した線分」。kを0から1まで動かすと、Oから線分ABまでを掃くので三角形になります。</p><p>平行四辺形はs,tが独立に0〜1で動くので、OA方向とOB方向の「方眼の1マス」になります。</p>`,qs:[{q:'0≤s≤1、0≤t≤1 のとき?',o:['三角形OAB','平行四辺形','線分AB'],c:1,s:'s,tが独立に0〜1。'}]},
+{n:'【教科書459】存在範囲(領域)',tb:1,h:`<p>△OABにおいて、実数s,tが次の条件を満たしながら変化するとき、<v>OP</v>=s<v>OA</v>+t<v>OB</v>を満たす点Pの存在範囲は?</p>`,qs:[{q:'(1) 0≤s+t≤1、s≥0、t≥0',o:['三角形OAB(内部と周)','平行四辺形','線分AB'],c:0,s:'k=s+tを0〜1で動かす。'},{q:'(2) 2≤s+t≤3',o:['直線s+t=2と直線s+t=3にはさまれた帯状の部分(ABに平行)','三角形OAB','平行四辺形'],c:0,s:'s+t=2は2OAと2OBを通る直線、s+t=3は3OAと3OBを通る直線。ともにABに平行。(s,t≥0もつくなら台形)'},{q:'(3) 0≤3s+2t≤3、s≥0、t≥0',o:['O、A、OBの3/2倍の点を頂点とする三角形','三角形OAB','平行四辺形'],c:0,s:'t=0のとき s≤1(点A)、s=0のとき t≤3/2(OBの3/2倍の点)。'},{q:'(4) 0≤s≤1、0≤t≤1',o:['三角形OAB','OA,OBを2辺とする平行四辺形','線分AB'],c:1,s:'s,tが独立に0〜1。'}]},
+{n:'法線ベクトルとは',lab:'n',h:`<p>直線に<b>垂直</b>なベクトルを<b>法線ベクトル</b><v>n</v>といいます。方向ベクトルが「直線に沿った向き」なら、法線ベクトルは「直線に直角な向き」。</p><div class=k>方向ベクトル(l, m) → 法線ベクトル(m, −l)</div><p>確かめ:(l,m)·(m,−l)=lm−lm=0 ✓。</p><p>法線ベクトルも方向ベクトルと同じく、何倍でも、逆向きでもOK。下の図で、<v>n</v>が直線にいつも垂直なことを確かめよう。</p>`,qs:[{q:'<v>d</v>=(2, 3) に垂直なベクトルを1つ',f:'<v>n</v>=({3}, {-2})',p:1,s:'(m,−l)=(3,−2)。何倍でもOK。'}]},
+{n:'n·(p−a)=0 の意味',h:`<p>点Aを通り、法線ベクトルが<v>n</v>の直線を考えます。</p><p>直線上の点Pと点Aを結ぶ<v>AP</v>=<v>p</v>−<v>a</v>は、直線に沿っています。これが<v>n</v>と垂直なので、<b>内積が0</b>。</p><div class=k><v>n</v>·(<v>p</v>−<v>a</v>) = 0</div><p>逆に、この式を満たす点Pは、全部この直線の上にあります。「Aを通って<v>n</v>に垂直」を、そのまま式にしたものです。</p>`,qs:[{q:'<v>n</v>·(<v>p</v>−<v>a</v>)=0 は何を表す?',o:['Aを通り<v>n</v>に垂直な直線','Aを中心とする円'],c:0,s:'AP⊥n'}]},
+{n:'成分で書く',h:`<p>A(x₁, y₁)、<v>n</v>=(a, b)、<v>p</v>=(x, y) とすると、<v>p</v>−<v>a</v>=(x−x₁, y−y₁)。内積を計算して:</p><div class=k>a(x−x₁) + b(y−y₁) = 0</div><p>例:A(2,3)、<v>n</v>=(3,5) → 3(x−2)+5(y−3)=0</p><p>⚠ ここの(a,b)は<b>ただの数</b>。位置ベクトル<v>a</v>とは別のものです。教科書でも同じ文字が使われるので混同しないで。</p>`,qs:[{q:'A(2,3)、<v>n</v>=(3,5)',f:'3(x−{2})+5(y−{3})=0',s:'そのまま入れる。'}]},
+{n:'展開して ax+by+c=0',h:`<p>3(x−2)+5(y−3)=0 を展開すると:</p><div class=k>3x+5y−21=0</div><p>xとyの<b>係数(3, 5)</b>が、元の法線ベクトルと同じになっています。偶然ではありません。a(x−x₁)+b(y−y₁)=0 を展開すれば ax+by−(ax₁+by₁)=0 で、係数は必ず(a,b)です。</p><p>だから、<b>直線 ax+by+c=0 の法線ベクトルは (a, b)</b>。式を見ただけで読み取れます。</p>`,qs:[{q:'A(−1,2)、<v>n</v>=(2,1) の直線',a:['2x+y=0'],s:'2(x+1)+(y−2)=0'}]},
+{n:'直線の式 → 法線ベクトル',h:`<div class=k>ax+by+c=0 の法線ベクトルは <b>(a, b)</b></div><p>例:3x+2y−6=0 → (3, 2)。<br>y=−2x+3 のような形のときは、まず 2x+y−3=0 に直してから係数を読みます。</p><p>方向ベクトルがほしいときは、法線(a,b)を90°回して(−b, a)。</p>`,qs:[{q:'−4x+y+1=0 の法線ベクトルを1つ',f:'<v>n</v>=({-4}, {1})',p:1,s:'係数 (−4,1)'}]},
+{n:'【教科書453】法線ベクトル',tb:1,h:`<p>次の直線の法線ベクトルを1つ求めよ。(何倍でも正解です)</p>`,qs:[{q:'(1) 2x+3y+5=0',f:'<v>n</v>=({2}, {3})',p:1,s:'係数 (2,3)'},{q:'(2) −4x+y+1=0',f:'<v>n</v>=({-4}, {1})',p:1,s:'係数 (−4,1)'},{q:'(3) √3x−2y−8=0',f:'<v>n</v>=({√3}, {-2})',p:1,s:'係数 (√3,−2)'}]},
+{n:'【教科書454】法線から直線の式',tb:1,h:`<p>点Aを通り、法線ベクトルが<v>n</v>である直線の方程式を求めよ。手順:①a(x−x₁)+b(y−y₁)=0 に入れる ②展開する。<br>x−(−1)=x+1 のように、<b>マイナスの座標に注意</b>。</p>`,qs:[{q:'(1) A(2, 3)、<v>n</v>=(3, 5)',a:['3x+5y-21=0'],s:'3(x−2)+5(y−3)=0'},{q:'(2) A(−1, 2)、<v>n</v>=(2, 1)',a:['2x+y=0'],s:'2(x+1)+(y−2)=0 → 2x+y=0'},{q:'(3) A(−2, 0)、<v>n</v>=(5, −3)',a:['5x-3y+10=0'],s:'5(x+2)−3y=0'},{q:'(4) A(4, −1)、<v>n</v>=(0, 1)',a:['y+1=0'],s:'0(x−4)+1(y+1)=0 → y=−1'},g4]},
+{n:'【教科書460】直線と法線(★)',tb:1,h:`<p>直線 3x+2y−6=0 は <v>d</v>=(a,3) に平行、<v>n</v>=(3,b) に垂直で、直線 cx+2y−1=0 に垂直に交わる。a,b,cを求めよ。(分数は 1/3 の形で)</p><p>考え方:この直線の法線ベクトルは(3,2)。「平行」「垂直」を内積0と平行条件に翻訳します。</p>`,qs:[{q:'a, b, c =',f:'a={-2}, b={2}, c={-4/3}',s:'・<v>d</v>が直線に平行 → <v>d</v>⊥(3,2):3a+6=0 → a=−2<br>・<v>n</v>が直線に垂直 → (3,b)∥(3,2) → b=2<br>・cx+2y−1=0 と垂直 → 法線(c,2)⊥(3,2):3c+4=0 → c=−4/3'}]},
+{n:'【教科書461】原点からの距離(★)',tb:1,h:`<p>ベクトル(−1, √3)に垂直で、原点Oからの距離が4である直線の方程式を求めよ。</p><p>ヒント:(−1,√3)に垂直な直線 → (−1,√3)が法線ベクトル → −x+√3y+c=0。<br>直線 ax+by+c=0 と原点の距離は |c|/√(a²+b²)。(1つ答えればOK。実は2本あります)</p>`,qs:[{q:'直線の方程式',a:['x-√3y+8=0','x-√3y-8=0'],s:'距離 |c|/√(1+3)=|c|/2=4 → c=±8。x−√3y±8=0 の2本。'}]},
+{n:'2直線のなす角',h:`<p>2直線のなす角は、<b>法線ベクトルのなす角</b>と同じです。2本の直線を同時に90°回すと法線の向きになり、回転しても角度は変わらないからです。</p><div class=k>cos α = |<v>n₁</v>·<v>n₂</v>| / (|<v>n₁</v>||<v>n₂</v>|)　(0°≤α≤90°)</div><p>絶対値をつけるのは、「直線のなす角」は0°〜90°で答えるため(法線のなす角が鈍角のときは、180°から引いた角のほうが答え)。</p><p>例:n₁=(1,0)、n₂=(1,1) → cos α=1/(1·√2) → α=45°</p>`,qs:[{q:'<v>n₁</v>=(1,0)、<v>n₂</v>=(1,√3) のなす角α',f:'α={60}°',s:'1/(1·2)=1/2 → 60°'}]},
+{n:'なす角を求める手順',h:`<p>手順はいつも同じ。</p><div class=k>①直線を ax+by+c=0 に直す<br>②係数から法線ベクトルを読む<br>③内積・大きさを計算して cosα を出す</div><p>応用:「なす角が45°になるように定数aを求めよ」では、③の式を<b>2乗</b>して(ルートと絶対値を消して)aの2次方程式にします。</p><p>例題41(教科書):x+2y−4=0 と ax+y=0 が45° → |a+2|/(√5√(a²+1))=1/√2 → 2(a+2)²=5(a²+1) → 3a²−8a−3=0 → a=3, −1/3</p>`,qs:[{q:'3x−y+2=0 と y=−2x+3 のなす角',f:'α={45}°',s:'2本目は 2x+y−3=0。n=(3,−1),(2,1) → cos=5/(√10√5)=1/√2'}]},
+{n:'【教科書455】2直線のなす角',tb:1,h:`<p>次の2直線のなす角αを求めよ。ただし 0°≦α≦90°。</p>`,qs:[{q:'(1) x−√3y+1=0、√3x+3y−2=0',f:'α={60}°',s:'n=(1,−√3)、(√3,3)。内積=−2√3、|n₁|=2、|n₂|=2√3 → cos=1/2'},{q:'(2) 3x−y+2=0、y=−2x+3',f:'α={45}°',s:'2本目は 2x+y−3=0。n=(3,−1)、(2,1)。cos=5/√50=1/√2'}]},
+{n:'【教科書462】なす角から定数(★)',tb:1,h:`<p>次の条件を満たすように、定数aの値を定めよ。<br>法線ベクトルを作り、cosα の式を2乗して整理します。</p>`,qs:[{q:'(1) 2直線 x−2y+3=0、ax+3y=0 のなす角が45° (2つの値)',f:'a={1}, {-9}',u:1,s:'n=(1,−2)、(a,3)。|a−6|/(√5√(a²+9))=1/√2 → a²+8a−9=0 → a=1, −9'},{q:'(2) 2直線 x−y+2=0、x+ay−3=0 のなす角が60° (2つの値)',f:'a={2+√3}, {2-√3}',u:1,s:'n=(1,−1)、(1,a)。|1−a|/(√2√(1+a²))=1/2 → a²−4a+1=0 → a=2±√3'}]},
+{n:'円のベクトル方程式',h:`<p>円は「中心Cからの距離がいつも r の点の集まり」。距離はベクトルの大きさで表せます。</p><div class=k>|<v>p</v>−<v>c</v>| = r</div><p>CからPへのベクトルが<v>p</v>−<v>c</v>で、その長さがr。成分で書くと、両辺を2乗して:</p><p>(x−x₁)²+(y−y₁)²=r²(中心(x₁,y₁))</p>`,qs:[{q:'C(4, 3)を中心とする半径4の円',f:'(x−{4})²+(y−{3})²={16}',s:'r²=16'}]},
+{n:'直径の両端が決まった円',h:`<p>円の直径ABを見込む角は90°(円周角の定理)。つまり円上の点Pでは ∠APB=90°、だから AP⊥BP で<b>内積が0</b>。</p><div class=k>(<v>p</v>−<v>a</v>)·(<v>p</v>−<v>b</v>) = 0</div><p>成分では (x−x₁)(x−x₂)+(y−y₁)(y−y₂)=0。展開して平方完成すれば、中心と半径が分かります。</p><p>(中心はABの中点、半径はAB÷2)</p>`,qs:[{q:'A(−3,1)、B(5,−3)が直径の円の半径の2乗',f:'{20}',s:'(AB/2)²=(√80/2)²=20'}]},
+{n:'【教科書456】円のベクトル方程式',tb:1,h:`<p>次のような円の方程式を、ベクトルを利用して求めよ。</p>`,qs:[{q:'(1) 点C(4, 3)を中心とする半径4の円',f:'(x−{4})²+(y−{3})²={16}',s:'|p−c|=4 の2乗'},{q:'(2) 2点A(−3, 1)、B(5, −3)を直径の両端とする円',f:'(x−{1})²+(y+{1})²={20}',s:'(x+3)(x−5)+(y−1)(y+3)=0 → (x−1)²+(y+1)²=20'}]},
+{n:'【教科書465】動点の軌跡(円)',tb:1,h:`<p>一直線上にない3点A,B,Cと動点Pがある。Pが次の条件を満たすとき、Pの軌跡はどのような図形か。</p><p>ヒント:位置ベクトルを<v>a</v>,<v>b</v>,<v>c</v>,<v>p</v>とおいて、<v>AP</v>=<v>p</v>−<v>a</v> などを書き直し、|<v>p</v>−(ある点)|=(長さ) の形にする。</p>`,qs:[{q:'(1) |AP+BP|=2',o:['ABの中点を中心とする半径1の円','Aを中心とする半径2の円','ABの垂直二等分線'],c:0,s:'AP+BP=2<v>p</v>−<v>a</v>−<v>b</v>=2(<v>p</v>−<v>m</v>)、m=(a+b)/2。|p−m|=1。'},{q:'(2) |AP+BP+CP|=6',o:['△ABCの重心を中心とする半径2の円','△ABCの重心を中心とする半径6の円','△ABCの外接円'],c:0,s:'AP+BP+CP=3(<v>p</v>−<v>g</v>)、g=(a+b+c)/3(重心)。3|p−g|=6 → |p−g|=2。'}]},
+{n:'【教科書466】動点の軌跡(★)',tb:1,h:`<p>原点Oと異なる定点Aに対して、動点Pがある。OA=<v>a</v>、OP=<v>p</v>が次の条件を満たすとき、Pの軌跡はどのような図形か。</p><p>ヒント:(1) 条件式の両辺を2乗する。(2) <v>p</v>と<v>a</v>のなす角をθとする。</p>`,qs:[{q:'(1) |p+a|=|p−a|',o:['Oを通りOAに垂直な直線','Aを中心とする円','直線OA'],c:0,s:'2乗して整理 → 4<v>a</v>·<v>p</v>=0。OAに垂直でOを通る直線。'},{q:'(2) 2a·p=|a||p|',o:['Oを通り、OAと60°をなす2直線','Oを通りOAに垂直な直線','Aを中心とする円'],c:0,s:'2|a||p|cosθ=|a||p| → p=0 または cosθ=1/2 → θ=60°。OAの両側に2本の直線。'}]},
+{n:'垂直二等分線',h:`<p>線分ABの垂直二等分線は<b>「中点を通り、ABに垂直な直線」</b>。これは法線ベクトルの出番です。</p><div class=k>①中点 <v>m</v>=(<v>a</v>+<v>b</v>)/2<br>②法線ベクトル <v>n</v>=<v>b</v>−<v>a</v>(=AB)<br>③<v>n</v>·(<v>p</v>−<v>m</v>)=0</div><p>例題42:A(1,5)、B(5,3) → M(3,4)、<v>n</v>=(4,−2) → 4(x−3)−2(y−4)=0 → <b>2x−y−2=0</b></p>`,qs:[g7]},
+{n:'【教科書463】垂直二等分線',tb:1,h:`<p>2点A(2, −5)、B(6, 1)について、線分ABの垂直二等分線の方程式を、ベクトルを利用して求めよ。</p><p>中点M、法線ベクトルAB を出してから、<v>n</v>·(<v>p</v>−<v>m</v>)=0。</p>`,qs:[{q:'ax+by+c=0 の形で',a:['2x+3y-2=0'],s:'M(4,−2)、AB=(4,6)。4(x−4)+6(y+2)=0 → 4x+6y−4=0 → 2x+3y−2=0'}]},
+{n:'【教科書464】ベクトル方程式(★)',tb:1,h:`<p>△ABCの頂点A,B,Cの位置ベクトルを、それぞれ<v>a</v>,<v>b</v>,<v>c</v>とする。次のような直線上の点をP(<v>p</v>)として、その直線のベクトル方程式を求めよ。</p><p>文字だけの問題なので、自分で考えてから答えを見よう。<br>ヒント:(1)は「法線ベクトルが何か」、(2)は「方向ベクトルが何か」を決める。</p>`,qs:[{q:'(1) Aから直線BCへ引いた垂線',s:'直線BCに垂直 → BC=<v>c</v>−<v>b</v> が法線ベクトル。Aを通るので<br><b>(<v>c</v>−<v>b</v>)·(<v>p</v>−<v>a</v>)=0</b>'},{q:'(2) Aと辺BCの中点を通る直線',s:'BCの中点は (<v>b</v>+<v>c</v>)/2。AからそこへのベクトルがA方向ベクトル。<br><b><v>p</v>=<v>a</v>+t((<v>b</v>+<v>c</v>)/2−<v>a</v>)</b>(tは実数)'}]}
+];
+
+function fig(o,it){const W=o.w||320,H=o.h||230,X=x=>o.x+x*o.s,Y=y=>o.y-y*o.s;
+ let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${o.mw||380}px;display:block;margin:12px auto;background:#fff;border:1px solid #bbb">`;
+ if(o.ax)s+=`<path d="M0 ${Y(0)}H${W}M${X(0)} 0V${H}" stroke="#bbb"/><text x="${W-14}" y="${Y(0)-5}" font-size="12">x</text><text x="${X(0)+5}" y="12" font-size="12">y</text>`;
+ for(const i of it){const k=i[0];
+  if(k=='a'){const[,a,b,c,d,col='#1a365d']=i,dx=X(c)-X(a),dy=Y(d)-Y(b),n=Math.hypot(dx,dy)||1,ux=dx/n,uy=dy/n;
+   s+=`<path d="M${X(a)} ${Y(b)}L${X(c)} ${Y(d)}" stroke="${col}" stroke-width="2.5"/><path d="M${X(c)} ${Y(d)}l${-9*ux-4.5*uy} ${-9*uy+4.5*ux}l${9*uy} ${-9*ux}z" fill="${col}"/>`}
+  else if(k=='l'){const[,a,b,c,d,col='#555',da='',w=1.5]=i;s+=`<path d="M${X(a)} ${Y(b)}L${X(c)} ${Y(d)}" stroke="${col}" stroke-width="${w}" stroke-dasharray="${da}"/>`}
+  else if(k=='p'){const[,x,y,t='',dx=6,dy=-6,col='#000']=i;s+=`<circle cx="${X(x)}" cy="${Y(y)}" r="3.5" fill="${col}"/><text x="${X(x)+dx}" y="${Y(y)+dy}" font-size="14" fill="${col}">${t}</text>`}
+  else if(k=='t'){const[,x,y,t,col='#000',dx=0,dy=0]=i;s+=`<text x="${X(x)+dx}" y="${Y(y)+dy}" font-size="14" fill="${col}" font-weight="bold">${t}</text>`}
+  else if(k=='g'){const[,pts,f='#bee3f8',st='#2b6cb0']=i;s+=`<path d="M${pts.map(p=>X(p[0])+' '+Y(p[1])).join('L')}z" fill="${f}" fill-opacity=".6" stroke="${st}" stroke-width="1.5"/>`}
+  else if(k=='c'){const[,x,y,r,col='#2b6cb0']=i;s+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${r*o.s}" fill="none" stroke="${col}" stroke-width="2"/>`}
+  else if(k=='r'){const[,x,y,ux,uy,vx,vy]=i,cx=X(x),cy=Y(y);s+=`<path d="M${cx+9*ux} ${cy-9*uy}l${9*vx} ${-9*vy}l${-9*ux} ${9*uy}" fill="none" stroke="#000"/>`}}
+ return s+'</svg>'}
+const R='#c53030',G='#2f855a',B='#2b6cb0',Or='#dd6b20';
+const F={
+'位置ベクトル':()=>fig({x:60,y:180,s:38,ax:1,h:210},[['a',0,0,3,2,R],['p',3,2,'A(3, 2)',6,-8],['p',0,0,'O',-14,16],['t',0.9,1.3,'a',R,-14,-2]]),
+'ベクトルABの求め方':()=>fig({x:40,y:200,s:40},[['a',0,0,1,2,R],['a',0,0,4,4,G],['a',1,2,4,4,Or],['p',0,0,'O',-14,14],['p',1,2,'A',-16,-4],['p',4,4,'B',6,-6],['t',0.2,1.2,'a',R,-14,0],['t',2.2,1.7,'b',G,8,14],['t',2.1,3.4,'AB = b − a',Or,-30,-12]]),
+'垂直=内積0':()=>fig({x:150,y:150,s:42,h:230},[['a',0,0,2,1,R],['a',0,0,-1,2,B],['r',0,0,0.894,0.447,-0.447,0.894],['p',0,0,'O',6,16],['t',2.1,0.9,'(2, 1)',R,4,4],['t',-1.1,2.1,'(−1, 2)',B,-30,-6],['t',0,-1,'内積 = −2 + 2 = 0','#000',-60,0]]),
+'動く点Pと方程式':()=>fig({x:100,y:165,s:25,ax:1,h:230},[['l',-1.5,-2,2.5,6,B,'',2],['p',1,3,'P(x, y)',6,4],['t',1.5,5.4,'y = 2x + 1',B,6,0]]),
+'方向ベクトルとは':()=>fig({x:90,y:170,s:20,h:230,mw:340},[['l',-1,-2,3.5,7,'#999'],['a',-1,-2,0,0,B],['a',0.3,0.6,2.3,4.6,R],['a',3.5,7,2.5,5,G],['t',-0.5,-1.1,'d',B,-18,0],['t',1.3,2.6,'2d',R,-26,0],['t',3,6.2,'−d',G,8,0],['t',-3,6,'どれも方向ベクトル','#000',0,0]]),
+'tに数を入れてみる':()=>fig({x:90,y:190,s:28,h:230},[['l',-2.4,0.867,7.4,4.133,B],['a',1,2,4,3,Or],['p',-2,1,'t=−1',-10,18],['p',1,2,'t=0 (A)',-24,-10],['p',4,3,'t=1',-8,-10],['p',7,4,'t=2',-10,-10],['t',2.3,2.1,'d',Or,-10,16]]),
+'2点を通る直線':()=>fig({x:50,y:190,s:40},[['l',-0.2,0.2,5.5,4,'#999'],['a',0,0,1,1,R],['a',0,0,4,3,G],['a',1,1,4,3,Or],['p',1,1,'A',-16,-6],['p',4,3,'B',6,-6],['p',0,0,'O',-14,14],['t',2.3,1.7,'d = AB',Or,-14,18]]),
+'tの意味(中点・線分)':()=>fig({x:70,y:190,s:40},[['l',-1.5,-0.25,5.4,3.2,B],['l',1,1,3,2,R,'',4.5],['p',-1,0,'t=−1',-14,18],['p',1,1,'A (t=0)',-24,18],['p',2,1.5,'t=1/2 中点',-30,-10],['p',3,2,'B (t=1)',-14,-10],['p',5,3,'t=2',-8,-10]]),
+'OP=sOA+tOB に慣れる':()=>fig({x:40,y:215,s:45,w:360,h:240},[['g',[[0,0],[3,1],[4,4],[1,3]],'#fefcbf','#999'],['a',0,0,3,1,R],['a',0,0,1,3,G],['l',3,1,4,4,'#999','4'],['l',1,3,4,4,'#999','4'],['l',3,1,1,3,B],['p',0,0,'O',-14,14],['p',3,1,'A',6,6],['p',1,3,'B',-16,-6],['p',4,4,'P (s=1, t=1)',6,-4],['p',2,2,'中点 (s=t=1/2)',8,18]]),
+'存在範囲 その1(s+t=1)':()=>fig({x:50,y:200,s:42,h:240},[['l',-0.5,4.5,4.5,-0.5,B],['l',3,1,1,3,R,'',4.5],['a',0,0,3,1,'#555'],['a',0,0,1,3,'#555'],['p',0,0,'O',-14,14],['p',3,1,'A',6,6],['p',1,3,'B',-16,-6],['t',3,2.8,'直線AB (s+t=1)',B,-20,0],['t',1.7,1.6,'線分',R,-8,22]]),
+'存在範囲 その2(和が1でない)':()=>fig({x:40,y:215,s:52,w:340,h:240},[['l',0,0,3,1.5,'#999','4'],['l',0,0,1.2,3.6,'#999','4'],['l',1,0.5,0.4,1.2,B,'',3],['l',3,1.5,1.2,3.6,R,'',3],['p',0,0,'O',-14,14],['p',1,0.5,'A',6,14],['p',0.4,1.2,'B',-16,0],['p',3,1.5,'3A',6,4],['p',1.2,3.6,'3B',-6,-8],['t',2.2,3,'3倍に拡大',R,0,0]]),
+'存在範囲 その3(領域)':()=>fig({x:40,y:215,s:45,w:360,h:240},[['g',[[0,0],[3,1],[4,4],[1,3]],'#fefcbf','#d69e2e'],['g',[[0,0],[3,1],[1,3]],'#bee3f8',B],['p',0,0,'O',-14,14],['p',3,1,'A',6,6],['p',1,3,'B',-16,-6],['p',4,4,'A+B',6,-4],['t',0.6,1.2,'三角形',B,0,0],['t',2,3.3,'平行四辺形','#975a16',-20,0]]),
+'n·(p−a)=0 の意味':()=>fig({x:50,y:180,s:38,h:230},[['l',-1,-0.5,6,3,B],['a',2,1,5,2.5,Or],['a',2,1,1,3,R],['r',2,1,0.894,0.447,-0.447,0.894],['p',2,1,'A',6,16],['p',5,2.5,'P',4,-8],['t',3.4,1.4,'p − a',Or,-12,18],['t',1,3.1,'n',R,-14,0],['t',-0.7,2.5,'n·(p−a)=0 (直角)','#000',0,0]]),
+'展開して ax+by+c=0':()=>fig({x:70,y:150,s:30,ax:1,h:230},[['l',-1,4.5,3,-1.5,B],['a',1,1.5,2.5,2.5,R],['r',1,1.5,-0.555,0.832,0.832,0.555],['t',2.6,2.7,'n = (3, 2)',R,0,0],['t',-0.9,3.4,'3x + 2y − 6 = 0',B,0,0]]),
+'2直線のなす角':()=>fig({x:150,y:150,s:48,w:300,h:300,mw:300},[['l',-2.63,-0.95,2.63,0.95,B,'',2],['l',-0.96,-2.63,0.96,2.63,G,'',2],['a',0,0,-0.61,1.69,B],['a',0,0,-1.69,0.62,G],['t',0.9,0.5,'α','#000',0,0],['t',-3,-2.6,'n₁・n₂のなす角 = 直線のなす角','#000',-10,0]]),
+'円のベクトル方程式':()=>fig({x:160,y:115,s:50},[['c',0,0,2],['l',0,0,1.414,1.414,R,'',2.5],['p',0,0,'C',-14,16],['p',1.414,1.414,'P',6,-6],['t',0.4,0.9,'r',R,-12,0],['t',-1.5,-2.2,'|p − c| = r','#000',0,0]]),
+'直径の両端が決まった円':()=>fig({x:160,y:125,s:55},[['c',0,0,2],['l',-2,0,2,0,B,'',2],['l',-2,0,0.8,1.833,G],['l',2,0,0.8,1.833,G],['r',0.8,1.833,-0.8365,-0.5477,0.5477,-0.8365],['p',-2,0,'A',-16,16],['p',2,0,'B',6,16],['p',0.8,1.833,'P',4,-8],['t',-0.9,-0.5,'∠APB = 90°','#000',0,0]]),
+'垂直二等分線':()=>fig({x:40,y:205,s:30,w:300,h:230},[['l',1,5,5,3,'#999','4'],['l',1.5,1,4,6,R,'',2],['r',3,4,0.894,-0.447,0.447,0.894],['p',1,5,'A',-16,-4],['p',5,3,'B',6,-4],['p',3,4,'M',-16,14],['t',4.1,5.7,'垂直二等分線',R,0,0]]),
+};
+['【教科書457】OP=sOA+tOB','【教科書458】存在範囲(直線・線分)','【教科書459】存在範囲(領域)'].forEach(k=>F[k]=()=>fig({x:40,y:200,s:50,w:240,h:220,mw:260},[['g',[[1.5,3],[0,0],[3,0]],'#fff','#000'],['p',1.5,3,'O',6,-6],['p',0,0,'A',-14,14],['p',3,0,'B',6,14]]));
+const GR=[['第1部 準備',0],['第2部 方向ベクトルと直線',5],['第3部 2点を通る直線と存在範囲',11],['第4部 法線ベクトルと直線',22],['第5部 2直線のなす角',31],['第6部 円と動点の軌跡',35],['第7部 垂直二等分線',40]];
+function home(){let h=`<div style="text-align:center;margin:22px 0 26px"><div style="letter-spacing:.4em;font-size:.9rem">ゼロから学ぶ</div><h1 style="margin:6px 0;font-size:1.7rem;font-weight:700">ベクトル方程式と法線ベクトル</h1><div style="font-size:.9rem">全${C.length}チャプター　/　体系問題集の問題つき</div></div><h3 style="text-align:center;border:0;margin:0">目　次</h3>`;
+ GR.forEach(([t,s],gi)=>{const e=(GR[gi+1]||[0,C.length])[1];h+=`<div class=gh>${t}</div>`;for(let i=s;i<e;i++)h+=`<a class=ti onclick="go(${i})"><b>${i+1}</b><span>${C[i].n}</span></a>`});
+ $('card').innerHTML=h;$('foot').style.display='none';$('pb').style.width='0';location.hash='';scrollTo(0,0)}
+
+let cur=0,total=0;const done=new Set(),$=id=>document.getElementById(id);
+C.forEach((c,i)=>{c.qs.forEach(q=>{if(typeof q!='function'&&(q.o||q.a||q.f))total++});$('sel').insertAdjacentHTML('beforeend',`<option value=${i}>Chapter ${i+1}  ${c.n}</option>`)});
+const upd=()=>$('sc').textContent=`正解 ${done.size}/${total}`;
+function mk(it,box){const d=document.createElement('div');d.className='q';const k=it.o?'m':it.a?'e':it.f?'n':'s',nm='r'+Math.random();let ans=[],h=`<div>${it.q}</div><div style="margin:8px 0">`;
+ if(k=='m')h+=it.o.map((o,i)=>`<label style="display:block"><input type=radio name=${nm} value=${i} style="width:auto"> ${o}</label>`).join('');
+ else if(k=='e')h+='<input class=w placeholder="例 2x-3y+4=0">';
+ else if(k=='n'){ans=[...it.f.matchAll(/\{([^}]*)\}/g)].map(m=>m[1]);h+=it.f.replace(/\{[^}]*\}/g,'<input>')}
+ d.innerHTML=h+`</div><button>採点</button> <button>解説</button><b class=res></b><div class=sol>${it.s}</div>`;
+ const[b1,b2]=d.querySelectorAll('button'),res=d.querySelector('.res'),sol=d.querySelector('.sol');
+ if(k=='s'){b1.style.display='none';b2.textContent='答え・解説を見る'}b1.onclick=()=>{const I=[...d.querySelectorAll('input')];let ok=false;
+  if(k=='m'){const c=d.querySelector('input:checked');ok=!!c&&+c.value==it.c}
+  else if(k=='e'){const u=EQ(I[0].value);ok=it.a.some(a=>same(u,EQ(a)))}
+  else{const A=ans.map(a=>P(a)),V=I.map(i=>P(i.value));
+   if(V.some(isNaN))ok=false;else if(it.p)ok=Math.abs(V[0]*A[1]-V[1]*A[0])<1e-6&&!!(V[0]||V[1]);
+   else{const f=a=>it.u?a.slice().sort((x,y)=>x-y):a,a=f(A);ok=f(V).every((v,i)=>Math.abs(v-a[i])<1e-4)}}
+  res.className='res '+(ok?'o':'x');res.textContent=ok?' ✓ 正解!':' ✗ もう一度(解説も見てね)';
+  if(ok){sol.style.display='block';if(it.t!='🎲'&&!done.has(it)){done.add(it);upd()}}};
+ b2.onclick=()=>sol.style.display=sol.style.display=='block'?'none':'block';box.appendChild(d)}
+function go(i){$('foot').style.display='flex';cur=Math.max(0,Math.min(C.length-1,i));const c=C[cur],card=$('card');
+ card.innerHTML=`<small>Chapter ${cur+1} / ${C.length}</small><h2>${c.n}</h2><div class=h>${c.h}${F[c.n]?F[c.n]():''}</div>`;
+ if(c.lab){const l=document.createElement('div');l.className='lab';card.appendChild(l);lab(l,c.lab)}
+ if(c.qs.length)card.insertAdjacentHTML('beforeend',`<h3>${c.tb?'📘 教科書の問題':'🎁 おまけ問題'}</h3>`);c.qs.forEach(q=>{if(typeof q=='function'){const w=document.createElement('div'),r=()=>{w.innerHTML='';mk(q(),w);const x=document.createElement('button');x.textContent='🎲 別の問題';x.onclick=r;w.appendChild(x)};r();card.appendChild(w)}else mk(q,card)});
+ $('sel').value=cur;$('pb').style.width=(cur+1)/C.length*100+'%';$('pv').style.visibility=cur?'visible':'hidden';$('nx').style.visibility=cur<C.length-1?'visible':'hidden';location.hash=cur+1;scrollTo(0,0)}
+$('sel').onchange=e=>go(+e.target.value);$('pv').onclick=()=>go(cur-1);$('nx').onclick=()=>go(cur+1);
+$('hm').onclick=home;+location.hash.slice(1)?go(+location.hash.slice(1)-1):home();upd();
+</script></body></html>
