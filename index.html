@@ -17,10 +17,11 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#fbf9f3;border-top:1px 
 footer button{min-width:100px;padding:7px}#nx{background:#222;color:#fff}
 h3{font-size:1.05rem;margin:24px 0 0;border-left:6px solid #222;padding-left:8px}
 .gh{margin:18px 0 4px;font-weight:bold;background:#222;color:#fff;padding:0 12px}.ti{display:flex;gap:14px;padding:3px 6px;border-bottom:1px dotted #777;cursor:pointer}.ti b{width:2.4em;text-align:right}.ti:hover{background:#efeadb}
-.rv{border-left:4px solid #888;background:#f1ede1;padding:4px 14px;margin:0 0 12px;font-size:.93rem;line-height:1.8}.rv svg{max-width:270px!important;margin:6px auto}.st{border-left:4px solid #222;padding:2px 12px;margin:10px 0;background:#fff}h4{margin:18px 0 4px;font-size:1.05rem;border-bottom:1px solid #222}</style></head><body>
-<div id=top><button id=hm>目次</button><select id=sel></select><div class=bar><i id=pb></i></div><span id=sc></span></div>
+.rv{border-left:4px solid #888;background:#f1ede1;padding:4px 14px;margin:0 0 12px;font-size:.93rem;line-height:1.8}.rv svg{max-width:270px!important;margin:6px auto}.st{border-left:4px solid #222;padding:2px 12px;margin:10px 0;background:#fff}h4{margin:18px 0 4px;font-size:1.05rem;border-bottom:1px solid #222}#top{flex-wrap:wrap}body.lock #top,body.lock .card,body.lock footer{display:none}</style></head><body class=lock>
+<div id=top><button id=hm>目次</button><select id=sel></select><div class=bar><i id=pb></i></div><span id=sc></span><span id=who style="font-size:.85rem;white-space:nowrap"></span></div>
 <div class=card id=card></div>
 <footer id=foot><button id=pv>← 前へ</button><button id=nx>次へ →</button></footer>
+<script src="https://ken-web17.github.io/hayaken-viewer/bribly-auth.js"></script>
 <script>
 const P=(s,x=0,y=0)=>{s=String(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[−ー―‐]/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/[ｘX]/g,'x').replace(/[ｙY]/g,'y').replace(/√(\d+)/g,(m,n)=>'('+Math.sqrt(n)+')').replace(/\s/g,'').replace(/(\d|\)|[xy])(?=[xy(])/g,'$1*');
  if(!s||!/^[0-9xy+\-*/().]*$/.test(s))return NaN;try{return Function('x','y','return '+s)(x,y)}catch(e){return NaN}};
@@ -220,5 +221,11 @@ function go(i){$('foot').style.display='flex';cur=Math.max(0,Math.min(C.length-1
  if(c.qs.length)card.insertAdjacentHTML('beforeend',`<h3>${c.tb?'📘 体系問題集の問題':'🎁 おまけ問題'}</h3>`);c.qs.forEach(q=>{if(typeof q=='function'){const w=document.createElement('div'),r=()=>{w.innerHTML='';mk(q(),w);const x=document.createElement('button');x.textContent='🎲 別の問題';x.onclick=r;w.appendChild(x)};r();card.appendChild(w)}else mk(q,card)});
  $('sel').value=cur;$('pb').style.width=(cur+1)/C.length*100+'%';$('pv').style.visibility=cur?'visible':'hidden';$('nx').style.visibility=cur<C.length-1?'visible':'hidden';location.hash=cur+1;scrollTo(0,0)}
 $('sel').onchange=e=>go(+e.target.value);$('pv').onclick=()=>go(cur-1);$('nx').onclick=()=>go(cur+1);
-$('hm').onclick=home;+location.hash.slice(1)?go(+location.hash.slice(1)-1):home();upd();
+// ===== Bribly ID ログイン(ログインするまで中身は出さない・学習状況は保存しない) =====
+let booted=0;
+function boot(){if(booted)return;booted=1;document.body.classList.remove('lock');$('hm').onclick=home;const h=+location.hash.slice(1);h?go(h-1):home();upd()}
+function lockApp(){booted=0;document.body.classList.add('lock');$('card').textContent='';$('who').textContent='';done.clear();upd()}
+function fail(m){const e=document.createElement('div');e.style.cssText='padding:40px 20px;text-align:center';e.textContent=m;document.body.append(e)}
+if(typeof Bribly=='undefined')fail('ログイン部品(bribly-auth.js)を読み込めませんでした。ネットワークと、Briblyの公開状態を確認してください。');
+else Bribly.start({appId:'vector-study',name:'ベクトル方程式と法線ベクトル',onLogin:async()=>{Bribly.badge('#who');boot()},onLogout:lockApp}).catch(e=>fail(e.message));
 </script></body></html>
